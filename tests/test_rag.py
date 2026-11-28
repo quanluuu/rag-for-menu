@@ -24,6 +24,12 @@ def test_chunk_expands_abbreviated_name():
     assert "Tên khác: AMERICANO CHANH VÀNG" in c
 
 
+def test_chunk_lists_shop_aliases():
+    c = recipe_to_chunk({**RECIPE, "ten": "BIỂN"})
+    assert "Tên khác: CÀ PHÊ MUỐI, CAFE MUỐI" in c
+    assert "ca phe muoi" in c  # bản không dấu của tên khác
+
+
 def test_chunk_has_no_alias_line_when_nothing_to_expand():
     assert "Tên khác" not in recipe_to_chunk(RECIPE)
 

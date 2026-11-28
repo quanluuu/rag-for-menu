@@ -18,16 +18,19 @@ def unaccent(s: str) -> str:
 
 # Từ viết tắt trong tên món -> tên đầy đủ. Thêm vào đây khi menu có cách viết tắt mới.
 ABBREVIATIONS = {"AME": "AMERICANO"}
+# Tên gọi khác của món (tên trong menu -> tên nhân viên/khách hay gọi). Sửa xong chạy lại ingest.py.
+ALIASES = {"BIỂN": ["CÀ PHÊ MUỐI", "CAFE MUỐI"]}
 
 
 def recipe_to_chunk(r: dict[str, str]) -> str:
-    """Một món -> đoạn văn bản tự đọc hiểu được (kèm tên đầy đủ nếu viết tắt, tên không dấu)."""
+    """Một món -> đoạn văn bản tự đọc hiểu được (kèm tên khác, tên không dấu)."""
     full = " ".join(ABBREVIATIONS.get(w, w) for w in r["ten"].split())
+    others = ([full] if full != r["ten"] else []) + ALIASES.get(r["ten"], [])
     parts = [f"Nhóm: {r['nhom']}", f"Món: {r['ten']}"]
-    if full != r["ten"]:
-        parts.append(f"Tên khác: {full}")
+    if others:
+        parts.append(f"Tên khác: {', '.join(others)}")
     parts += [
-        f"Tên không dấu: {unaccent(full)}",
+        f"Tên không dấu: {', '.join(unaccent(n) for n in [full, *ALIASES.get(r['ten'], [])])}",
         f"Công thức:\n{r['cong_thuc'] or '(chưa có trong tài liệu)'}",
     ]
     if r["luu_y"]:
