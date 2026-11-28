@@ -1,0 +1,88 @@
+from datetime import date
+
+import pytest
+
+from sheets import parse_schedule, schedule_text
+
+# Cấu trúc giống tab lịch thật (tháng 11/2026), tên + giờ giả.
+# Cột 2..15 = 7 ngày × (IN, OUT); cột 16-17 = TỔNG GIỜ, HỖ TRỢ.
+E = [""] * 18
+
+
+def row(*cells):
+    return list(cells) + [""] * (18 - len(cells))
+
+
+def days(*dd):  # dòng ngày: cột 2, 4, ..., 14
+    r = E.copy()
+    for k, d in enumerate(dd):
+        if d:
+            r[2 + 2 * k] = d
+    return r
+
+
+ROWS = [
+    row("Tên", "VỊ TRÍ"),
+    days("", "", "", "", "", "", "01/11"),
+    row("NV A", "QC", "", "", "", "", "", "", "", "", "", "", "", "", "11:00", "12:00"),
+    row("TÊN", "VỊ TRÍ"),
+    days("02/11", "03/11", "04/11", "05/11", "06/11", "07/11", "08/11"),
+    row("NV A", "QC", "07:30:00", "09:00:00"),
+    row("", "", "15:00:00", "16:00:00"),  # ca gãy: dòng thứ 2 của NV A
+    row(" NV B", "BARISTA", "", "", "8:15", "10:00:00", "", "", "", "", "", "", "", "", "", "", "9:00:00", "99 đ"),
+    row("TÊN", "VỊ TRÍ"),
+    days("30/11", "01/12", "02/12", "03/12", "04/12", "05/12", "06/12"),
+    row("NV B", "BARISTA", "", "", "13:00:00", "14:00:00"),
+    row("Tháng 7/2026"),  # bảng tổng giờ cuối tab: bỏ
+    row("1", "NV A", "", "", "110:00:00"),
+]
+
+
+def test_parses_shifts_by_date():
+    d, _ = parse_schedule(ROWS, 11, 2026)
+    assert d[date(2026, 11, 1)] == ["Nv A 11:00–12:00"]
+    assert d[date(2026, 11, 3)] == ["Nv B 08:15–10:00"]
+
+
+def test_split_shift_keeps_both_lines():
+    d, _ = parse_schedule(ROWS, 11, 2026)
+    assert d[date(2026, 11, 2)] == ["Nv A 07:30–09:00", "Nv A 15:00–16:00"]
+
+
+def test_week_spanning_next_month():
+    d, _ = parse_schedule(ROWS, 11, 2026)
+    assert d[date(2026, 12, 1)] == ["Nv B 13:00–14:00"]
+    assert d[date(2026, 11, 30)] == []
+
+
+def test_ignores_totals_support_and_summary_table():
+    d, _ = parse_schedule(ROWS, 11, 2026)
+    text = str(d)
+    assert "99" not in text and "110" not in text and "09:00:00" not in text
+
+
+def test_roles():
+    _, roles = parse_schedule(ROWS, 11, 2026)
+    assert roles == {"Nv A": "QC", "Nv B": "BARISTA"}
+
+
+def test_wrong_year_is_rejected():
+    # 02/11/2025 không phải thứ Hai -> tab này không phải tháng 11/2025
+    with pytest.raises(ValueError):
+        parse_schedule(ROWS, 11, 2025)
+
+
+def test_text_shows_this_week_and_next_from_monday():
+    d, roles = parse_schedule(ROWS, 11, 2026)
+    t = schedule_text(d, roles, today=date(2026, 11, 4))
+    assert "Thứ 2 02/11: Nv A 07:30–09:00; Nv A 15:00–16:00" in t
+    assert "01/11" not in t  # trước thứ Hai tuần này
+    assert "30/11" not in t  # quá tuần sau
+    assert "Nv A: QC" in t
+    t = schedule_text(d, roles, today=date(2026, 12, 1))
+    assert "Thứ 2 30/11: (không ai)" in t
+    assert "Thứ 3 01/12: Nv B 13:00–14:00" in t
+
+
+def test_text_when_no_schedule():
+    assert "chưa có lịch" in schedule_text({}, {}, today=date(2026, 11, 4)).lower()

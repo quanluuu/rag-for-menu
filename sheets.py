@@ -2,6 +2,8 @@
 import csv
 import io
 import os
+import re
+from datetime import date, timedelta
 
 import requests
 
@@ -114,6 +116,90 @@ def parse_checklist(rows: list[list[str]]) -> str:
 
 def read_checklist() -> str:
     return parse_checklist(fetch_csv(os.environ["CHECKLIST_SHEET_ID"]))
+
+
+WEEKDAYS = ["Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ Nhật"]
+
+
+def _hhmm(s: str) -> str:
+    m = re.match(r"\s*(\d{1,2}):(\d{2})", s)
+    return f"{int(m[1]):02d}:{m[2]}" if m else ""
+
+
+def parse_schedule(rows: list[list[str]], month: int, year: int) -> tuple[dict[date, list[str]], dict[str, str]]:
+    """Tab lịch tháng -> ({ngày: ["Tên IN–OUT", ...]}, {tên: vị trí}).
+    Mỗi tuần: dòng 'TÊN', dòng ngày (cột 2,4..14), các dòng nhân viên (cột j = IN, j+1 = OUT).
+    Raise ValueError nếu ngày không khớp thứ (tab sai năm, hoặc gviz trả tab khác)."""
+    shifts: dict[date, list[str]] = {}
+    roles: dict[str, str] = {}
+    cols: dict[int, date] = {}
+    waiting_dates, name = False, ""
+    for r in rows:
+        r = r + [""] * (18 - len(r))
+        c0, c1 = r[0].strip(), r[1].strip()
+        if c0.upper() == "TÊN":
+            waiting_dates, cols = True, {}
+            continue
+        if waiting_dates:
+            for j in range(2, 16, 2):
+                if re.fullmatch(r"\d{2}/\d{2}", r[j].strip()):
+                    dd, mm = map(int, r[j].split("/"))
+                    y = year - 1 if (mm == 12 and month == 1) else year + 1 if (mm == 1 and month == 12) else year
+                    d = date(y, mm, dd)
+                    if d.weekday() != (j - 2) // 2:
+                        raise ValueError(f"{r[j]} không phải {WEEKDAYS[(j - 2) // 2]} năm {y}")
+                    cols[j] = d
+                    shifts.setdefault(d, [])
+            waiting_dates, name = False, ""
+            continue
+        if c0 and not c1:  # hết bảng tuần (vd bảng tổng giờ cuối tab)
+            cols = {}
+        if not cols:
+            continue
+        if c0:
+            name = _one_line(c0).title()
+            roles[name] = _one_line(c1)
+        for j, d in cols.items():
+            a, b = _hhmm(r[j]), _hhmm(r[j + 1])
+            if a or b:
+                shifts[d].append(f"{name} {a or '?'}–{b or '?'}")
+    return shifts, roles
+
+
+def schedule_text(shifts: dict[date, list[str]], roles: dict[str, str], today: date) -> str:
+    """Lịch tuần này + tuần sau (từ thứ Hai tuần này) -> văn bản cho prompt."""
+    monday = today - timedelta(days=today.weekday())
+    window = [monday + timedelta(days=i) for i in range(14)]
+    lines = [f"{WEEKDAYS[d.weekday()]} {d:%d/%m}: {'; '.join(shifts[d]) or '(không ai)'}" for d in window if d in shifts]
+    if not lines:
+        return "Chưa có lịch làm cho tuần này trên sheet."
+    pos = "; ".join(f"{n}: {p}" for n, p in roles.items())
+    return "LỊCH LÀM (tuần này và tuần sau, giờ vào–giờ ra):\n" + "\n".join(lines) + f"\n\nVị trí: {pos}"
+
+
+def _load_month(sheet_id: str, month: int, year: int) -> tuple[dict[date, list[str]], dict[str, str]]:
+    for tab in (f"Tháng {month}/{year}", f"Tháng {month}"):
+        try:
+            shifts, roles = parse_schedule(fetch_csv(sheet_id, tab), month, year)
+        except ValueError:  # tab sai năm, hoặc gviz trả tab khác khi không có tab này
+            continue
+        if any(d.month == month and d.year == year for d in shifts):
+            return shifts, roles
+    return {}, {}
+
+
+def read_schedule(today: date) -> str:
+    monday = today - timedelta(days=today.weekday())
+    months = sorted({(d.month, d.year) for d in (monday, monday + timedelta(days=13))}, key=lambda t: (t[1], t[0]))
+    shifts: dict[date, list[str]] = {}
+    roles: dict[str, str] = {}
+    for m, y in months:
+        s, r = _load_month(os.environ["SCHEDULE_SHEET_ID"], m, y)
+        for d, v in s.items():
+            if d.month == m or d not in shifts:  # ngày thuộc tháng nào thì ưu tiên tab tháng đó
+                shifts[d] = v
+        roles.update(r)
+    return schedule_text(shifts, roles, today)
 
 
 if __name__ == "__main__":

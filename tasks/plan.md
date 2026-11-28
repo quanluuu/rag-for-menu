@@ -41,10 +41,10 @@ Task 0 (làm tay)
 ### Phase 2: RAG + các loại câu hỏi
 - [x] Task 3: Hỏi công thức qua `ask.py`
 - [x] Task 4: Checklist
-- [ ] Task 5: Lịch làm
+- [x] Task 5: Lịch làm
 
 ### Checkpoint 2
-- [ ] `ask.py` trả lời đúng cả 3 loại câu hỏi
+- [x] `ask.py` trả lời đúng cả 3 loại câu hỏi
 
 ### Phase 3: Web + đánh giá + deploy
 - [ ] Task 6: Web Gradio chạy trên máy

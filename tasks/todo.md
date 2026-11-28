@@ -135,7 +135,18 @@ Kết quả:
 
 ---
 
-## Task 5: Lịch làm
+## Task 5: Lịch làm — XONG
+
+Kết quả:
+- 30 test pass (lịch: 8 test, dữ liệu giả). Trả lời đúng các câu hỏi lịch: theo thứ, "hôm nay", gõ tên không dấu, "ca tối", "tuần sau".
+- Cách đọc lịch: lấy từ thứ Hai tuần này đến hết tuần sau (14 ngày). Nếu khoảng này nằm trên 2 tháng thì đọc cả 2 tab tháng.
+  - Ngày thuộc tháng nào thì ưu tiên lấy từ tab của tháng đó.
+  - Bỏ qua bảng tổng giờ ở cuối tab và 2 cột TỔNG GIỜ / HỖ TRỢ.
+- Phát hiện: khi tab không tồn tại, gviz **âm thầm trả về tab đầu tiên**. Để không đọc nhầm tab, code kiểm tra ngày ở cột 2 có đúng là thứ Hai của năm đó không. Nếu sai thì bỏ tab đó (cách này cũng loại được tab "Tháng m" cũ của năm trước).
+- Tăng tốc: tìm kiếm, tải checklist và tải lịch chạy song song (trước đây tuần tự mất khoảng 3,6s, nay còn khoảng 1,6s).
+- Đặt `temperature=0`: trước đó model lite thỉnh thoảng bỏ sót một việc trong checklist (2/5 lần). Sau khi đổi thì đúng 9/9 lần, và Gemini trả lời nhanh hơn (khoảng 1s).
+- Thời gian trả lời một câu thường khoảng 5–6s, nhưng có lúc lên 24–26s do API Gemini dao động. Task 6 sẽ xử lý bằng timeout và model dự phòng.
+- Trong file checklist, CSV gviz làm mất các ô chữ nằm lẫn trong cột phần lớn là giờ (vd "Thứ 2", tiêu đề "Ca Sáng"). Hiện chưa ảnh hưởng đến dữ liệu cần dùng.
 
 **Description:** `sheets.read_schedule(today)` làm các bước sau:
 - Chọn tab `Tháng {m}/{yyyy}`; nếu không có thì thử `Tháng {m}`.

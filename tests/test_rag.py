@@ -56,3 +56,8 @@ def test_prompt_contains_question_context_and_rule():
 def test_prompt_includes_checklist():
     p = build_prompt("Ca tối làm gì?", [], today="Thứ 5", checklist="Thứ 5 – Ca tối: VIỆC E")
     assert "## CHECKLIST\nThứ 5 – Ca tối: VIỆC E" in p
+
+
+def test_prompt_includes_schedule():
+    p = build_prompt("Ai làm?", [], today="Thứ 2", schedule="Thứ 2 02/11: Nv A 07:30–09:00")
+    assert "## LỊCH LÀM\nThứ 2 02/11: Nv A 07:30–09:00" in p
