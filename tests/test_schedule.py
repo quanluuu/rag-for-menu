@@ -88,10 +88,16 @@ def test_text_when_no_schedule():
     assert "chưa có lịch" in schedule_text({}, {}, today=date(2026, 11, 4)).lower()
 
 
-def test_shift_label_by_start_time():
-    from sheets import shift_of
-    assert [shift_of(t) for t in ("07:30", "11:59", "12:00", "16:59", "17:00", "")] == [
-        "Ca sáng", "Ca sáng", "Ca chiều", "Ca chiều", "Ca tối", "Không rõ ca"]
+def test_shift_labels_shop_rule():
+    # Quy tắc quán: vào 07:30 (hoặc sớm hơn) = sáng; ra 21:30 (hoặc muộn hơn) = tối; còn lại = chiều
+    from sheets import shift_labels
+    assert shift_labels("07:30", "15:30") == ["Ca sáng"]
+    assert shift_labels("13:30", "21:30") == ["Ca tối"]
+    assert shift_labels("17:30", "22:30") == ["Ca tối"]
+    assert shift_labels("12:30", "19:30") == ["Ca chiều"]
+    assert shift_labels("08:00", "12:00") == ["Ca chiều"]
+    assert shift_labels("07:30", "22:30") == ["Ca sáng", "Ca tối"]
+    assert shift_labels("", "") == ["Không rõ ca"]
 
 
 def test_evening_shift_grouped():
