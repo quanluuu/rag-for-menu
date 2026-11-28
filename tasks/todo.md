@@ -146,6 +146,11 @@ Kết quả:
 - Tăng tốc: tìm kiếm, tải checklist và tải lịch chạy song song (trước đây tuần tự mất khoảng 3,6s, nay còn khoảng 1,6s).
 - Đặt `temperature=0`: trước đó model lite thỉnh thoảng bỏ sót một việc trong checklist (2/5 lần). Sau khi đổi thì đúng 9/9 lần, và Gemini trả lời nhanh hơn (khoảng 1s).
 - Thời gian trả lời một câu thường khoảng 5–6s, nhưng có lúc lên 24–26s do API Gemini dao động. Task 6 sẽ xử lý bằng timeout và model dự phòng.
+- Bổ sung sau khi bạn thử:
+  - Chia ca theo quy tắc của quán: vào lúc 07:30 là ca sáng, ra từ 21:30 trở đi là ca tối, còn lại là ca chiều.
+  - Mỗi ngày ghi sẵn 2 cách xem: "Có mặt buổi sáng/chiều/tối" (ai đang làm trong buổi đó, sáng trước 12:00, chiều 12:00–17:00, tối sau 17:00) và "Ca sáng/chiều/tối".
+  - `dates_in_question` đọc ngày trong câu hỏi: "nay", "mai", "mốt", "hôm qua", "thứ X", "chủ nhật", "tuần này", "tuần sau", "dd/mm". Câu hỏi nhắc ngày nào thì prompt chỉ đưa lịch của ngày đó. Nếu đưa nguyên lịch 14 ngày, model lite hay bỏ sót người.
+- Hạn mức free tier: `gemini-3.5-flash-lite` cho **15 request/phút**, vượt thì nhận lỗi 429. Task 6 phải báo "đang bận".
 - Trong file checklist, CSV gviz làm mất các ô chữ nằm lẫn trong cột phần lớn là giờ (vd "Thứ 2", tiêu đề "Ca Sáng"). Hiện chưa ảnh hưởng đến dữ liệu cần dùng.
 
 **Description:** `sheets.read_schedule(today)` làm các bước sau:

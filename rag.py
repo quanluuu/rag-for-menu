@@ -1,19 +1,13 @@
 """Phần R của RAG: đoạn văn bản -> vector -> tìm món gần nghĩa nhất với câu hỏi."""
 import json
 import os
-import unicodedata
-
 import numpy as np
 from google import genai
 from google.genai import types
 
+from sheets import unaccent
+
 INDEX_PATH, CHUNKS_PATH = "data/index.npy", "data/chunks.json"
-
-
-def unaccent(s: str) -> str:
-    s = s.replace("đ", "d").replace("Đ", "D")
-    s = "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
-    return " ".join(s.lower().split())
 
 
 # Từ viết tắt trong tên món -> tên đầy đủ. Thêm vào đây khi menu có cách viết tắt mới.

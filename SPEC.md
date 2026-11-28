@@ -177,7 +177,7 @@ def recipe_to_chunk(r: dict[str, str]) -> str:
 
 - **Quyền riêng tư:** Ở free tier, Google có thể dùng dữ liệu gửi qua API để cải thiện sản phẩm. Chủ quán đã chấp nhận.
 - **Link và mật khẩu bị lộ:** người ngoài sẽ xem được công thức và lịch. Đổi `APP_PASSWORD` trong Secrets rồi restart Space là xong.
-- **Hạn mức free tier** của Gemini và Spaces có thể thay đổi.
+- **Hạn mức free tier** của Gemini và Spaces có thể thay đổi. Hiện tại (28/11/2026): `gemini-3.5-flash-lite` cho 15 request/phút.
 - **Menu lỗi thời:** nếu quên tải lại `menu.csv` rồi ingest và đẩy lên dataset, app sẽ trả lời theo công thức cũ.
 - **Link công khai bị khoá:** app không đọc được lịch và checklist nữa, sẽ báo lỗi rõ ràng.
 - **Chưa có tab tháng mới:** app trả lời "chưa có lịch tháng này".

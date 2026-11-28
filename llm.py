@@ -30,7 +30,7 @@ Quy tắc:
 - Công thức: liệt kê định lượng và các bước theo đúng tài liệu, kèm lưu ý nếu có.
 - "hôm nay", "mai", "hôm qua", "thứ X" tính theo ngày Hôm nay bên dưới.
 - Checklist: hỏi việc của một ca thì nêu việc vệ sinh theo ngày của ca đó (nếu có), và quy trình của ca đó khi được hỏi chung.
-- Lịch làm: trả lời theo đúng ngày trong LỊCH LÀM, ghi giờ vào–giờ ra. Hỏi "sáng"/"chiều"/"tối" thì CHỈ nêu người trong nhóm "Ca sáng"/"Ca chiều"/"Ca tối" của ngày đó. Tên người hỏi có thể không dấu. Ngày ghi "(không ai)" nghĩa là lịch chưa có ai cho ngày đó; ngày không có trong LỊCH LÀM thì nói chưa có lịch.
+- Lịch làm: trả lời theo đúng ngày trong LỊCH LÀM, ghi giờ vào–giờ ra. Hỏi "sáng/chiều/tối ai làm" thì chép ĐỦ dòng "Có mặt buổi sáng/chiều/tối" của ngày đó. Hỏi "ca sáng/chiều/tối" thì chép dòng "Ca sáng/chiều/tối". Hỏi giờ của một người thì nêu giờ vào–giờ ra của người đó. Tên người hỏi có thể không dấu. Ngày ghi "(không ai)" nghĩa là lịch chưa có ai cho ngày đó; ngày không có trong LỊCH LÀM thì nói chưa có lịch.
 - Chỉ trả lời phần được hỏi, không liệt kê thông tin không liên quan.
 
 Hôm nay: {today}
@@ -60,7 +60,9 @@ def answer(question: str) -> str:
     with ThreadPoolExecutor() as pool:  # 3 lần gọi mạng độc lập -> chạy song song
         chunks = pool.submit(rag.retrieve, question)
         checklist = pool.submit(_safe, sheets.read_checklist, "checklist")
-        schedule = pool.submit(_safe, lambda: sheets.read_schedule(now.date()), "lịch làm")
+        # Câu hỏi nhắc ngày cụ thể -> chỉ đưa lịch của những ngày đó (model lite hay bỏ sót khi lịch dài)
+        days = sheets.dates_in_question(question, now.date())
+        schedule = pool.submit(_safe, lambda: sheets.read_schedule(now.date(), days), "lịch làm")
         prompt = build_prompt(question, chunks.result(), today_vn(now), checklist.result(), schedule.result())
     client = genai.Client()
     reply = client.models.generate_content(

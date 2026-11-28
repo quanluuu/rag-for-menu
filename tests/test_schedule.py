@@ -75,13 +75,27 @@ def test_wrong_year_is_rejected():
 def test_text_shows_this_week_and_next_from_monday():
     d, roles = parse_schedule(ROWS, 11, 2026)
     t = schedule_text(d, roles, today=date(2026, 11, 4))
-    assert "Thứ 2 02/11:\n  Ca sáng: Nv A 07:30–09:00\n  Ca chiều: Nv A 15:00–16:00" in t
+    assert (
+        "Thứ 2 02/11:\n"
+        "  Có mặt buổi sáng: Nv A 07:30–09:00\n"
+        "  Có mặt buổi chiều: Nv A 15:00–16:00\n"
+        "  Ca sáng: Nv A 07:30–09:00\n"
+        "  Ca chiều: Nv A 15:00–16:00"
+    ) in t
     assert "01/11" not in t  # trước thứ Hai tuần này
     assert "30/11" not in t  # quá tuần sau
     assert "Nv A: QC" in t
     t = schedule_text(d, roles, today=date(2026, 12, 1))
     assert "Thứ 2 30/11: (không ai)" in t
-    assert "Thứ 3 01/12:\n  Ca chiều: Nv B 13:00–14:00" in t
+    assert "Thứ 3 01/12:\n  Có mặt buổi chiều: Nv B 13:00–14:00\n  Ca chiều: Nv B 13:00–14:00" in t
+
+
+def test_text_only_asked_days():
+    d, roles = parse_schedule(ROWS, 11, 2026)
+    t = schedule_text(d, roles, today=date(2026, 11, 4), only=[date(2026, 11, 3), date(2026, 11, 20)])
+    assert "Thứ 3 03/11:" in t
+    assert "02/11" not in t
+    assert "Thứ 6 20/11: chưa có lịch trên sheet" in t
 
 
 def test_text_when_no_schedule():
@@ -100,7 +114,14 @@ def test_shift_labels_shop_rule():
     assert shift_labels("", "") == ["Không rõ ca"]
 
 
-def test_evening_shift_grouped():
-    shifts = {date(2026, 11, 2): [("Nv C", "18:30", "22:30"), ("Nv D", "07:30", "12:30")]}
+def test_lists_everyone_present_in_each_part_of_day():
+    shifts = {date(2026, 11, 2): [("Nv C", "18:30", "22:30"), ("Nv D", "07:30", "15:30"), ("Nv E", "13:30", "21:30")]}
     t = schedule_text(shifts, {}, today=date(2026, 11, 2))
-    assert "Thứ 2 02/11:\n  Ca sáng: Nv D 07:30–12:30\n  Ca tối: Nv C 18:30–22:30" in t
+    assert (
+        "Thứ 2 02/11:\n"
+        "  Có mặt buổi sáng: Nv D 07:30–15:30\n"
+        "  Có mặt buổi chiều: Nv D 07:30–15:30; Nv E 13:30–21:30\n"
+        "  Có mặt buổi tối: Nv E 13:30–21:30; Nv C 18:30–22:30\n"
+        "  Ca sáng: Nv D 07:30–15:30\n"
+        "  Ca tối: Nv E 13:30–21:30; Nv C 18:30–22:30"
+    ) in t
