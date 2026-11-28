@@ -108,7 +108,16 @@ Kết quả:
 
 ---
 
-## Task 4: Checklist
+## Task 4: Checklist — XONG
+
+Kết quả:
+- 20 test pass.
+- Tab checklist có **2 bảng**:
+  - Việc vệ sinh theo thứ × ca.
+  - Quy trình làm việc của 3 ca. CSV không có tên các khối này, nên tên ca được gán theo thứ tự sáng/chiều/tối. Thứ tự này đã kiểm tra bằng nội dung: khối đầu có "Khởi động hệ thống đèn", khối cuối có "Khóa cửa".
+- Danh sách việc ở cột 9, nằm dưới dòng "NGƯỜI THỰC HIỆN", là danh sách gợi ý, nên bỏ qua.
+- Checklist được đọc lại mỗi lần có câu hỏi (khoảng 4.000 ký tự). Nếu không tải được thì vẫn trả lời được công thức.
+- Thời gian trả lời khoảng 4–6 giây.
 
 **Description:** `sheets.read_checklist()` chuyển bảng checklist thành văn bản dạng "Thứ 5 – Ca tối: …", có forward-fill cho ô `CA` bị gộp. Văn bản này đưa vào prompt cùng với ngày hôm nay.
 

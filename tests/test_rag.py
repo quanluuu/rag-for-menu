@@ -45,3 +45,8 @@ def test_prompt_contains_question_context_and_rule():
     assert "Món: BẠC XỈU" in p
     assert "Thứ 7, 28/11/2026" in p
     assert "Không tìm thấy trong tài liệu của quán" in p
+
+
+def test_prompt_includes_checklist():
+    p = build_prompt("Ca tối làm gì?", [], today="Thứ 5", checklist="Thứ 5 – Ca tối: VIỆC E")
+    assert "## CHECKLIST\nThứ 5 – Ca tối: VIỆC E" in p

@@ -40,7 +40,7 @@ Task 0 (làm tay)
 
 ### Phase 2: RAG + các loại câu hỏi
 - [x] Task 3: Hỏi công thức qua `ask.py`
-- [ ] Task 4: Checklist
+- [x] Task 4: Checklist
 - [ ] Task 5: Lịch làm
 
 ### Checkpoint 2
