@@ -126,11 +126,14 @@ def _hhmm(s: str) -> str:
     return f"{int(m[1]):02d}:{m[2]}" if m else ""
 
 
-def parse_schedule(rows: list[list[str]], month: int, year: int) -> tuple[dict[date, list[str]], dict[str, str]]:
-    """Tab lịch tháng -> ({ngày: ["Tên IN–OUT", ...]}, {tên: vị trí}).
+Shift = tuple[str, str, str]  # (tên, giờ vào, giờ ra)
+
+
+def parse_schedule(rows: list[list[str]], month: int, year: int) -> tuple[dict[date, list[Shift]], dict[str, str]]:
+    """Tab lịch tháng -> ({ngày: [(tên, vào, ra), ...]}, {tên: vị trí}).
     Mỗi tuần: dòng 'TÊN', dòng ngày (cột 2,4..14), các dòng nhân viên (cột j = IN, j+1 = OUT).
     Raise ValueError nếu ngày không khớp thứ (tab sai năm, hoặc gviz trả tab khác)."""
-    shifts: dict[date, list[str]] = {}
+    shifts: dict[date, list[Shift]] = {}
     roles: dict[str, str] = {}
     cols: dict[int, date] = {}
     waiting_dates, name = False, ""
@@ -162,22 +165,42 @@ def parse_schedule(rows: list[list[str]], month: int, year: int) -> tuple[dict[d
         for j, d in cols.items():
             a, b = _hhmm(r[j]), _hhmm(r[j + 1])
             if a or b:
-                shifts[d].append(f"{name} {a or '?'}–{b or '?'}")
+                shifts[d].append((name, a, b))
     return shifts, roles
 
 
-def schedule_text(shifts: dict[date, list[str]], roles: dict[str, str], today: date) -> str:
-    """Lịch tuần này + tuần sau (từ thứ Hai tuần này) -> văn bản cho prompt."""
+# Ca theo giờ vào (theo các giờ vào trong sheet: 07:30 | 12:30–16:30 | 17:00–20:30).
+SHIFT_STARTS = [(17, "Ca tối"), (12, "Ca chiều"), (0, "Ca sáng")]
+
+
+def shift_of(start: str) -> str:
+    if not start:
+        return "Không rõ ca"
+    return next(label for h, label in SHIFT_STARTS if int(start[:2]) >= h)
+
+
+def _day_lines(d: date, day: list[Shift]) -> str:
+    head = f"{WEEKDAYS[d.weekday()]} {d:%d/%m}:"
+    if not day:
+        return f"{head} (không ai)"
+    groups: dict[str, list[str]] = {}
+    for name, a, b in sorted(day, key=lambda s: s[1] or "99"):
+        groups.setdefault(shift_of(a), []).append(f"{name} {a or '?'}–{b or '?'}")
+    return head + "".join(f"\n  {ca}: {'; '.join(v)}" for ca, v in groups.items())
+
+
+def schedule_text(shifts: dict[date, list[Shift]], roles: dict[str, str], today: date) -> str:
+    """Lịch tuần này + tuần sau (từ thứ Hai tuần này) -> văn bản cho prompt, nhóm theo ca."""
     monday = today - timedelta(days=today.weekday())
     window = [monday + timedelta(days=i) for i in range(14)]
-    lines = [f"{WEEKDAYS[d.weekday()]} {d:%d/%m}: {'; '.join(shifts[d]) or '(không ai)'}" for d in window if d in shifts]
+    lines = [_day_lines(d, shifts[d]) for d in window if d in shifts]
     if not lines:
         return "Chưa có lịch làm cho tuần này trên sheet."
     pos = "; ".join(f"{n}: {p}" for n, p in roles.items())
-    return "LỊCH LÀM (tuần này và tuần sau, giờ vào–giờ ra):\n" + "\n".join(lines) + f"\n\nVị trí: {pos}"
+    return "LỊCH LÀM (tuần này và tuần sau; ca xếp theo giờ vào; giờ vào–giờ ra):\n" + "\n".join(lines) + f"\n\nVị trí: {pos}"
 
 
-def _load_month(sheet_id: str, month: int, year: int) -> tuple[dict[date, list[str]], dict[str, str]]:
+def _load_month(sheet_id: str, month: int, year: int) -> tuple[dict[date, list[Shift]], dict[str, str]]:
     for tab in (f"Tháng {month}/{year}", f"Tháng {month}"):
         try:
             shifts, roles = parse_schedule(fetch_csv(sheet_id, tab), month, year)
@@ -191,7 +214,7 @@ def _load_month(sheet_id: str, month: int, year: int) -> tuple[dict[date, list[s
 def read_schedule(today: date) -> str:
     monday = today - timedelta(days=today.weekday())
     months = sorted({(d.month, d.year) for d in (monday, monday + timedelta(days=13))}, key=lambda t: (t[1], t[0]))
-    shifts: dict[date, list[str]] = {}
+    shifts: dict[date, list[Shift]] = {}
     roles: dict[str, str] = {}
     for m, y in months:
         s, r = _load_month(os.environ["SCHEDULE_SHEET_ID"], m, y)

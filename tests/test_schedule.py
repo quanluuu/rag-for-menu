@@ -40,18 +40,18 @@ ROWS = [
 
 def test_parses_shifts_by_date():
     d, _ = parse_schedule(ROWS, 11, 2026)
-    assert d[date(2026, 11, 1)] == ["Nv A 11:00–12:00"]
-    assert d[date(2026, 11, 3)] == ["Nv B 08:15–10:00"]
+    assert d[date(2026, 11, 1)] == [("Nv A", "11:00", "12:00")]
+    assert d[date(2026, 11, 3)] == [("Nv B", "08:15", "10:00")]
 
 
 def test_split_shift_keeps_both_lines():
     d, _ = parse_schedule(ROWS, 11, 2026)
-    assert d[date(2026, 11, 2)] == ["Nv A 07:30–09:00", "Nv A 15:00–16:00"]
+    assert d[date(2026, 11, 2)] == [("Nv A", "07:30", "09:00"), ("Nv A", "15:00", "16:00")]
 
 
 def test_week_spanning_next_month():
     d, _ = parse_schedule(ROWS, 11, 2026)
-    assert d[date(2026, 12, 1)] == ["Nv B 13:00–14:00"]
+    assert d[date(2026, 12, 1)] == [("Nv B", "13:00", "14:00")]
     assert d[date(2026, 11, 30)] == []
 
 
@@ -75,14 +75,26 @@ def test_wrong_year_is_rejected():
 def test_text_shows_this_week_and_next_from_monday():
     d, roles = parse_schedule(ROWS, 11, 2026)
     t = schedule_text(d, roles, today=date(2026, 11, 4))
-    assert "Thứ 2 02/11: Nv A 07:30–09:00; Nv A 15:00–16:00" in t
+    assert "Thứ 2 02/11:\n  Ca sáng: Nv A 07:30–09:00\n  Ca chiều: Nv A 15:00–16:00" in t
     assert "01/11" not in t  # trước thứ Hai tuần này
     assert "30/11" not in t  # quá tuần sau
     assert "Nv A: QC" in t
     t = schedule_text(d, roles, today=date(2026, 12, 1))
     assert "Thứ 2 30/11: (không ai)" in t
-    assert "Thứ 3 01/12: Nv B 13:00–14:00" in t
+    assert "Thứ 3 01/12:\n  Ca chiều: Nv B 13:00–14:00" in t
 
 
 def test_text_when_no_schedule():
     assert "chưa có lịch" in schedule_text({}, {}, today=date(2026, 11, 4)).lower()
+
+
+def test_shift_label_by_start_time():
+    from sheets import shift_of
+    assert [shift_of(t) for t in ("07:30", "11:59", "12:00", "16:59", "17:00", "")] == [
+        "Ca sáng", "Ca sáng", "Ca chiều", "Ca chiều", "Ca tối", "Không rõ ca"]
+
+
+def test_evening_shift_grouped():
+    shifts = {date(2026, 11, 2): [("Nv C", "18:30", "22:30"), ("Nv D", "07:30", "12:30")]}
+    t = schedule_text(shifts, {}, today=date(2026, 11, 2))
+    assert "Thứ 2 02/11:\n  Ca sáng: Nv D 07:30–12:30\n  Ca tối: Nv C 18:30–22:30" in t
